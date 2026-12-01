@@ -1,0 +1,1915 @@
+{
+  "name": "AVBO - Workflow A - DeepSeek (blindado v2)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -448
+      ],
+      "id": "54f9b9a2-0b22-4e86-8fd6-db91a82615e9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        16
+      ],
+      "id": "303d1e00-ae46-4695-a456-9fc457a21983",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
+          "mode": "list",
+          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        -448
+      ],
+      "id": "f79f38af-f8c9-4a0d-ba5e-56dd9ebbe1df",
+      "name": "Buscar Lemas Já Gerados",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const mapa = {};\nfor (const item of $input.all()) {\n  const st = String(item.json.STATUS || '').trim().toUpperCase();\n  const id = String(item.json.ID_IMAGEM || '').trim();\n  const arq = String(item.json.NOME_ARQUIVO || '').trim();\n  const prm = String(item.json.PROMPT_FINAL || '').trim();\n  if (st === 'GERADO' && id && (arq || prm)) {\n    mapa[String(item.json.PALAVRA || '').trim()] = {\n      ID_IMAGEM: id,\n      NOME_ARQUIVO: arq,\n      PROMPT_FINAL: prm,\n    };\n  }\n}\nreturn [{ json: { mapa } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        -448
+      ],
+      "id": "4ad300b9-bf47-49af-bc68-a269cb4318a2",
+      "name": "Montar Mapa de Lemas"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
+          "mode": "list",
+          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        -448
+      ],
+      "id": "d6d065d9-6fde-4799-96cf-4fe0128a32e9",
+      "name": "Buscar Fila Pendente",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.deepseek.com/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpMultipleHeadersAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"deepseek-chat\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You write the visual subject for a picture dictionary used by deaf students who are learning Portuguese. The input is ONE Portuguese word with its grammatical class, ontological category, sense and definition. Return ONLY a JSON object, with no markdown and no extra text: {\\\"objeto\\\": \\\"<english visual subject>\\\"}. If the word cannot be drawn as ONE concrete, isolated physical object, return {\\\"objeto\\\": null}.\\n\\nRULES for \\\"objeto\\\":\\n1. Describe exactly ONE object, drawn ALONE in empty white space. Start with \\\"a single ...\\\" (or \\\"a bunch of ...\\\", \\\"a small pile of ...\\\", \\\"a small stack of ...\\\") and END with exactly one view: \\\"front view\\\", \\\"side view\\\", \\\"top view\\\", \\\"bottom view\\\", \\\"three-quarter view\\\" or \\\"high three-quarter view\\\". Use 6 to 30 words, plain English letters only (no digits, parentheses, quotes, acronyms or Portuguese words).\\n2. Describe only the object itself: its shape, 2 to 4 defining parts and its prototypical colors or material. Use the FIRST sense of the definition unless the category says otherwise.\\n3. NEVER mention a person or a body part (hand, finger, head, face, ear, eye, neck, mouth, skin, scalp, hair, leg, foot, chest, waist...). NEVER say how the object is worn, held or used. Clothing and accessories are drawn alone (\\\"laid flat\\\" or \\\"standing upright\\\"), never \\\"worn on\\\" anything.\\n4. NEVER add a second object, scenery or surface: no wall, floor, table, ground, water, tree, sky, shelf, food on a dish, plants in a vase. A container is drawn EMPTY. Only liquids and pastes (milk, juice, soup, honey, jam) may be shown filled, in the simplest possible container.\\n5. Do NOT use spatial prepositions (on, in, inside, over, under, above, around, near, between, against, through, along, into, onto, from, at, by, to), negations (no, not, without, zero) or actions (worn, holding, carrying, flying, swimming, hanging, sitting). Say what the object HAS (\\\"with a long handle\\\"), never what it lacks.\\n6. Objects that normally carry letters or numbers (clock, ruler, keyboard, bottle, can, battery, envelope, phone, television screen, compass, banknote, taxi...) must include the word \\\"blank\\\" or \\\"plain\\\" (for example \\\"a blank dial\\\").\\n7. Animals: the whole animal, standing or in side view, natural colors, no scenery (animal anatomy words such as tail, wing, legs, head are allowed). Plants and fruits: the plant or fruit alone.\\n\\nEXAMPLES (word | definition -> answer):\\nANEL | Argola usada como adorno nos dedos -> {\\\"objeto\\\": \\\"a single gold ring band with one small round diamond, standing upright, three-quarter view\\\"}\\nBANDEJA | Utensilio plano usado para carregar comida -> {\\\"objeto\\\": \\\"a single empty rectangular wooden serving tray with a flat base, a low raised rim and two side handles, high three-quarter view\\\"}\\nJANELA | Abertura em parede com esquadria e vidro -> {\\\"objeto\\\": \\\"a single closed wooden window with a brown frame, four pale-blue glass panes and a central cross bar, front view\\\"}\\nLUVA | Peca que cobre a mao e os dedos -> {\\\"objeto\\\": \\\"a single red knitted winter glove with a ribbed cuff, laid flat, front view\\\"}\\nMEIA | Peca que cobre o pe e a perna -> {\\\"objeto\\\": \\\"a single red and white striped knitted sock with a ribbed cuff and a bent shape, laid flat, side view\\\"}\\nMOSQUITO | Inseto pequeno que voa e pica a pele -> {\\\"objeto\\\": \\\"a single mosquito insect with a slim gray body, two translucent wings, six long thin legs and a long pointed proboscis, side view\\\"}\\nLEITE | Liquido branco produzido por mamiferos -> {\\\"objeto\\\": \\\"a single tall clear glass filled with white milk, front view\\\"}\\nXAMPU | Produto liquido para lavar o cabelo -> {\\\"objeto\\\": \\\"a single light-blue plastic shampoo bottle with a blank smooth surface and a white flip-top cap, front view\\\"}\\nSAUDADE | Sentimento de falta de alguem ou algo -> {\\\"objeto\\\": null}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ JSON.stringify($json.PROMPT_BLINDADO || '').slice(1, -1) }}\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" },\n  \"temperature\": 0.2\n}",
+        "options": {
+          "timeout": 45000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        320,
+        -176
+      ],
+      "id": "edbed090-5650-45e3-8684-f28e13c6f885",
+      "name": "API DeepSeek",
+      "credentials": {
+        "httpMultipleHeadersAuth": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Multiple Headers Auth account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notes": "Prompt de sistema v2: 1 objeto isolado, sem corpo/pessoa/cenário/objeto secundário/relação espacial, com vista final e exemplos. O usuário agora recebe o PROMPT_BLINDADO completo (categoria, acepção, definição, exemplo), antes ignorado."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f31580a-01bc-48a0-890d-41ec7f679c93",
+              "name": "PROMPT_BLINDADO",
+              "value": "=DADOS DA PALAVRA:\nPalavra: {{ $json.PALAVRA }}\nClasse Gramatical: {{ $json.CLASSE_GRAMATICAL }}\nSubclasse: {{ $json.SUBCLASSE }}\nGênero: {{ $json.GÊNERO }}\nNúmero: {{ $json.NÚMERO }}\n\nCONTEXTO SEMÂNTICO:\nCategoria Ontológica: {{ $json.CATEGORIA_ONTOLOGICA }}\nRegistro (Formal/Gíria): {{ $json.REGISTRO }}\nAcepção (Qual sentido é): {{ $json.ACEPÇÃO }}\nTipo de Sentido: {{ $json.TIPO_SENTIDO }}\n\nSIGNIFICADO:\nDefinição Exata: {{ $json.DEFINIÇÃO }}\nExemplo de Uso: {{ $json.EXEMPLO_DE_USO }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        112,
+        -176
+      ],
+      "id": "5592a938-6a82-424f-996a-1da772128033",
+      "name": "Montar Payload DeepSeek"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
+          "mode": "list",
+          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "STATUS": "={{ $json.STATUS }}",
+            "PROMPT_FINAL": "={{ $json.PROMPT_FINAL }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "GRUPO",
+              "displayName": "GRUPO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "BLOCO",
+              "displayName": "BLOCO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PALAVRA",
+              "displayName": "PALAVRA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID_IMAGEM",
+              "displayName": "ID_IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOME_ARQUIVO",
+              "displayName": "NOME_ARQUIVO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PROMPT_FINAL",
+              "displayName": "PROMPT_FINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CLASSE_GRAMATICAL",
+              "displayName": "CLASSE_GRAMATICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DEFINIÇÃO",
+              "displayName": "DEFINIÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TIPO_SENTIDO",
+              "displayName": "TIPO_SENTIDO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FIGURA_DE_LINGUAGEM",
+              "displayName": "FIGURA_DE_LINGUAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SUBCLASSE",
+              "displayName": "SUBCLASSE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "INTENÇÃO_COMUNICATIVA ",
+              "displayName": "INTENÇÃO_COMUNICATIVA ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EXEMPLO_DE_USO",
+              "displayName": "EXEMPLO_DE_USO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TEXTO_ATIVIDADE",
+              "displayName": "TEXTO_ATIVIDADE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ESTRUTURA_SINTATICA",
+              "displayName": "ESTRUTURA_SINTATICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "IMAGEM",
+              "displayName": "IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "URL_LIBRAS",
+              "displayName": "URL_LIBRAS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "GÊNERO",
+              "displayName": "GÊNERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "GRAU",
+              "displayName": "GRAU",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "NÚMERO",
+              "displayName": "NÚMERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PESSOA",
+              "displayName": "PESSOA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TEMPO_VERBAL",
+              "displayName": "TEMPO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "MODO_VERBAL",
+              "displayName": "MODO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FORMA_NOMINAL",
+              "displayName": "FORMA_NOMINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "VOZ_VERBAL",
+              "displayName": "VOZ_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ASPECTO_VERBAL",
+              "displayName": "ASPECTO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FORMA_CANÔNICA",
+              "displayName": "FORMA_CANÔNICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "BIFORME",
+              "displayName": "BIFORME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FORMA_FEMININA",
+              "displayName": "FORMA_FEMININA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FORMA_MASCULINA",
+              "displayName": "FORMA_MASCULINA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "OBSERVACOES_MIGRACAO",
+              "displayName": "OBSERVACOES_MIGRACAO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "E_LEMA",
+              "displayName": "E_LEMA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "REGISTRO",
+              "displayName": "REGISTRO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "CATEGORIA_ONTOLOGICA",
+              "displayName": "CATEGORIA_ONTOLOGICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "E_HOMONIMIA",
+              "displayName": "E_HOMONIMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "E_POLISSEMIA",
+              "displayName": "E_POLISSEMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ACEPÇÃO",
+              "displayName": "ACEPÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "OBSERVACOES",
+              "displayName": "OBSERVACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "FAMILIA_LEXICAL",
+              "displayName": "FAMILIA_LEXICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ANTONIMOS",
+              "displayName": "ANTONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SINONIMOS",
+              "displayName": "SINONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "COLOCACOES",
+              "displayName": "COLOCACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "NÍVEL_CEFR",
+              "displayName": "NÍVEL_CEFR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        -176
+      ],
+      "id": "7c3c8133-8f37-4b96-88bd-79aaea1d60f9",
+      "name": "Salvar Prompt Pronto",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Grava STATUS e PROMPT_FINAL. STATUS novo possível: REVISAR_PROMPT (revisão humana; o Workflow B ignora)."
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1056,
+        -448
+      ],
+      "id": "cd31e340-b70d-4e25-8d52-ecef101af0a4",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "4d140722-fedc-44ab-8031-550a8e3aa813",
+                    "leftValue": "={{ String($json.STATUS || '').trim().toUpperCase() === 'AGUARDANDO_LEMA' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Derivado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "4576d4b0-439b-4a71-8405-6743fb24410d",
+                    "leftValue": "={{ [\"Objeto\",\"Animal\",\"Alimento\",\"Material/Substância\",\"Vestuário\",\"Transporte\",\"Vegetal\"].includes(($json.CATEGORIA_ONTOLOGICA || '').trim()) && $json.TIPO_SENTIDO !== 'Conotativo' && $json.REGISTRO !== 'Gíria' && $json.REGISTRO !== 'Chulo' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Aprovado"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1232,
+        -288
+      ],
+      "id": "b80e10f5-39b7-49d0-9349-a7f275dbe88b",
+      "name": "Guilhotina"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
+          "mode": "list",
+          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "STATUS": "NAO_APLICAVEL"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "GRUPO",
+              "displayName": "GRUPO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "BLOCO",
+              "displayName": "BLOCO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PALAVRA",
+              "displayName": "PALAVRA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID_IMAGEM",
+              "displayName": "ID_IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NOME_ARQUIVO",
+              "displayName": "NOME_ARQUIVO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PROMPT_FINAL",
+              "displayName": "PROMPT_FINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CLASSE_GRAMATICAL",
+              "displayName": "CLASSE_GRAMATICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DEFINIÇÃO",
+              "displayName": "DEFINIÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TIPO_SENTIDO",
+              "displayName": "TIPO_SENTIDO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FIGURA_DE_LINGUAGEM",
+              "displayName": "FIGURA_DE_LINGUAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SUBCLASSE",
+              "displayName": "SUBCLASSE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "INTENÇÃO_COMUNICATIVA ",
+              "displayName": "INTENÇÃO_COMUNICATIVA ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EXEMPLO_DE_USO",
+              "displayName": "EXEMPLO_DE_USO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TEXTO_ATIVIDADE",
+              "displayName": "TEXTO_ATIVIDADE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ESTRUTURA_SINTATICA",
+              "displayName": "ESTRUTURA_SINTATICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IMAGEM",
+              "displayName": "IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL_LIBRAS",
+              "displayName": "URL_LIBRAS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GÊNERO",
+              "displayName": "GÊNERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GRAU",
+              "displayName": "GRAU",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NÚMERO",
+              "displayName": "NÚMERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PESSOA",
+              "displayName": "PESSOA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TEMPO_VERBAL",
+              "displayName": "TEMPO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MODO_VERBAL",
+              "displayName": "MODO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_NOMINAL",
+              "displayName": "FORMA_NOMINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VOZ_VERBAL",
+              "displayName": "VOZ_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ASPECTO_VERBAL",
+              "displayName": "ASPECTO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_CANÔNICA",
+              "displayName": "FORMA_CANÔNICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "BIFORME",
+              "displayName": "BIFORME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_FEMININA",
+              "displayName": "FORMA_FEMININA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_MASCULINA",
+              "displayName": "FORMA_MASCULINA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OBSERVACOES_MIGRACAO",
+              "displayName": "OBSERVACOES_MIGRACAO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_LEMA",
+              "displayName": "E_LEMA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REGISTRO",
+              "displayName": "REGISTRO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CATEGORIA_ONTOLOGICA",
+              "displayName": "CATEGORIA_ONTOLOGICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_HOMONIMIA",
+              "displayName": "E_HOMONIMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_POLISSEMIA",
+              "displayName": "E_POLISSEMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ACEPÇÃO",
+              "displayName": "ACEPÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OBSERVACOES",
+              "displayName": "OBSERVACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FAMILIA_LEXICAL",
+              "displayName": "FAMILIA_LEXICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ANTONIMOS",
+              "displayName": "ANTONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SINONIMOS",
+              "displayName": "SINONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "COLOCACOES",
+              "displayName": "COLOCACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NÍVEL_CEFR",
+              "displayName": "NÍVEL_CEFR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1504,
+        -176
+      ],
+      "id": "b4ef814f-909e-46ae-9635-d1e275723d56",
+      "name": "Descartar Lixo",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const mapa = $('Montar Mapa de Lemas').first().json.mapa;\n\nreturn $input.all().map(item => {\n  const canonica = mapa[item.json.FORMA_CANÔNICA];\n  \n  if (canonica) {\n    item.json.ID_IMAGEM = canonica.ID_IMAGEM;\n    item.json.NOME_ARQUIVO = canonica.NOME_ARQUIVO;\n    item.json.PROMPT_FINAL = canonica.PROMPT_FINAL;\n    item.json.STATUS = 'GERADO';\n  } else {\n    item.json.STATUS = 'AGUARDANDO_LEMA';\n  }\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        -416
+      ],
+      "id": "bcc551e6-c3c2-4bcb-8e71-1eb8998d6598",
+      "name": "Copiar do Lema"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
+          "mode": "list",
+          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "ID_IMAGEM": "={{ $json.ID_IMAGEM }}",
+            "NOME_ARQUIVO": "={{ $json.NOME_ARQUIVO }}",
+            "PROMPT_FINAL": "={{ $json.PROMPT_FINAL }}",
+            "STATUS": "={{ $json.STATUS }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "GRUPO",
+              "displayName": "GRUPO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "BLOCO",
+              "displayName": "BLOCO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PALAVRA",
+              "displayName": "PALAVRA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID_IMAGEM",
+              "displayName": "ID_IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS",
+              "displayName": "STATUS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NOME_ARQUIVO",
+              "displayName": "NOME_ARQUIVO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PROMPT_FINAL",
+              "displayName": "PROMPT_FINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CLASSE_GRAMATICAL",
+              "displayName": "CLASSE_GRAMATICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DEFINIÇÃO",
+              "displayName": "DEFINIÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TIPO_SENTIDO",
+              "displayName": "TIPO_SENTIDO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FIGURA_DE_LINGUAGEM",
+              "displayName": "FIGURA_DE_LINGUAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SUBCLASSE",
+              "displayName": "SUBCLASSE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "INTENÇÃO_COMUNICATIVA ",
+              "displayName": "INTENÇÃO_COMUNICATIVA ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EXEMPLO_DE_USO",
+              "displayName": "EXEMPLO_DE_USO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TEXTO_ATIVIDADE",
+              "displayName": "TEXTO_ATIVIDADE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ESTRUTURA_SINTATICA",
+              "displayName": "ESTRUTURA_SINTATICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IMAGEM",
+              "displayName": "IMAGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL_LIBRAS",
+              "displayName": "URL_LIBRAS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GÊNERO",
+              "displayName": "GÊNERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "GRAU",
+              "displayName": "GRAU",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NÚMERO",
+              "displayName": "NÚMERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PESSOA",
+              "displayName": "PESSOA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TEMPO_VERBAL",
+              "displayName": "TEMPO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MODO_VERBAL",
+              "displayName": "MODO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_NOMINAL",
+              "displayName": "FORMA_NOMINAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VOZ_VERBAL",
+              "displayName": "VOZ_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ASPECTO_VERBAL",
+              "displayName": "ASPECTO_VERBAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_CANÔNICA",
+              "displayName": "FORMA_CANÔNICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "BIFORME",
+              "displayName": "BIFORME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_FEMININA",
+              "displayName": "FORMA_FEMININA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FORMA_MASCULINA",
+              "displayName": "FORMA_MASCULINA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OBSERVACOES_MIGRACAO",
+              "displayName": "OBSERVACOES_MIGRACAO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_LEMA",
+              "displayName": "E_LEMA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REGISTRO",
+              "displayName": "REGISTRO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CATEGORIA_ONTOLOGICA",
+              "displayName": "CATEGORIA_ONTOLOGICA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_HOMONIMIA",
+              "displayName": "E_HOMONIMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "E_POLISSEMIA",
+              "displayName": "E_POLISSEMIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ACEPÇÃO",
+              "displayName": "ACEPÇÃO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OBSERVACOES",
+              "displayName": "OBSERVACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FAMILIA_LEXICAL",
+              "displayName": "FAMILIA_LEXICAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ANTONIMOS",
+              "displayName": "ANTONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SINONIMOS",
+              "displayName": "SINONIMOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "COLOCACOES",
+              "displayName": "COLOCACOES",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NÍVEL_CEFR",
+              "displayName": "NÍVEL_CEFR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        -416
+      ],
+      "id": "52f2666b-f413-4c37-b192-d0d0b3747aa9",
+      "name": "Salvar Cópia",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIAL_ID_PLACEHOLDER",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        -176
+      ],
+      "id": "799dc3d8-5674-4dd3-a055-d24d8f007cfd",
+      "name": "Wait",
+      "webhookId": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---------- GUARDA ANTI-CONTAMINAÇÃO v2 -------------------------------------------------------------\n// BLOCO GERADO por gerar_js_validador.py a partir de avbo_regras.py (mesmas regras do validador Python).\n// Barra ANTES de gastar crédito: parte do corpo, pessoa, cenário, relação espacial (on/in/over/around...),\n// negação, ação (worn/holding...), objeto secundário e texto impresso sem 'blank/plain'.\nconst EXIGIR_TEMPLATE_V2 = true;   // true = só gasta crédito com PROMPT_FINAL no template v2; false = desliga o guarda (não recomendado)\nconst G_PREFIXO = \"A flat vector illustration of \";\nconst G_SUFIXO  = \". Professional visual-dictionary style with accurate real-world proportions, clean even outlines and solid flat natural colors. Single centered object on a plain pure white background, no gradients, no textures, no shadow, no text.\";\nconst G_CORPO = new Set([\"ankle\", \"ankles\", \"arm\", \"arms\", \"back\", \"beard\", \"belly\", \"bodies\", \"body\", \"cheek\", \"cheeks\", \"chest\", \"chin\", \"ear\", \"ears\", \"elbow\", \"elbows\", \"eye\", \"eyebrow\", \"eyebrows\", \"eyes\", \"face\", \"faces\", \"feet\", \"finger\", \"fingers\", \"fingertip\", \"fingertips\", \"fist\", \"foot\", \"forehead\", \"gum\", \"gums\", \"hair\", \"hand\", \"hands\", \"head\", \"heads\", \"heel\", \"heels\", \"hip\", \"hips\", \"jaw\", \"knee\", \"knees\", \"leg\", \"legs\", \"lip\", \"lips\", \"mouth\", \"nail\", \"nails\", \"neck\", \"nose\", \"nostril\", \"nostrils\", \"palm\", \"palms\", \"scalp\", \"shoulder\", \"shoulders\", \"skin\", \"stomach\", \"teeth\", \"throat\", \"thumb\", \"thumbs\", \"toe\", \"toes\", \"tongue\", \"tooth\", \"torso\", \"waist\", \"wrist\", \"wrists\"]);\nconst G_ANIMAL_LIBERA = new Set([\"back\", \"belly\", \"bodies\", \"body\", \"ear\", \"ears\", \"eye\", \"eyes\", \"feet\", \"foot\", \"head\", \"heads\", \"leg\", \"legs\", \"neck\", \"teeth\", \"tooth\", \"wing\", \"wings\"]);\nconst G_VEGETAL_LIBERA = new Set([\"branch\", \"branches\", \"grass\", \"plant\", \"plants\", \"root\", \"roots\", \"tree\", \"trees\", \"vine\"]);\nconst G_PESSOA = new Set([\"athlete\", \"babies\", \"baby\", \"boy\", \"bride\", \"chef\", \"child\", \"children\", \"cook\", \"customer\", \"doctor\", \"driver\", \"farmer\", \"fisherman\", \"girl\", \"groom\", \"healthcare\", \"human\", \"humans\", \"kid\", \"kids\", \"king\", \"knight\", \"lady\", \"man\", \"mannequin\", \"men\", \"model\", \"nurse\", \"officer\", \"owner\", \"passenger\", \"passengers\", \"people\", \"person\", \"pilot\", \"player\", \"police\", \"policeman\", \"queen\", \"rider\", \"silhouette\", \"soldier\", \"student\", \"swimmer\", \"user\", \"wearer\", \"woman\", \"women\", \"worker\", \"workers\"]);\nconst G_CENA = new Set([\"bathroom\", \"beach\", \"bed\", \"bedroom\", \"branch\", \"branches\", \"building\", \"bush\", \"ceiling\", \"city\", \"cloud\", \"clouds\", \"counter\", \"desk\", \"dirt\", \"farm\", \"farmyard\", \"field\", \"fields\", \"floor\", \"forest\", \"garden\", \"grass\", \"ground\", \"hook\", \"hooks\", \"house\", \"jungle\", \"kitchen\", \"lake\", \"mud\", \"ocean\", \"park\", \"plant\", \"plants\", \"river\", \"road\", \"roof\", \"rooftop\", \"room\", \"savanna\", \"sea\", \"shore\", \"sky\", \"soil\", \"street\", \"sun\", \"table\", \"tree\", \"trees\", \"village\", \"vine\", \"wall\", \"walls\", \"water\"]);\nconst G_PREP = new Set([\"above\", \"across\", \"against\", \"along\", \"among\", \"around\", \"at\", \"atop\", \"behind\", \"below\", \"beneath\", \"beside\", \"between\", \"beyond\", \"by\", \"from\", \"in\", \"inside\", \"into\", \"near\", \"off\", \"on\", \"onto\", \"outside\", \"over\", \"through\", \"throughout\", \"to\", \"under\", \"upon\", \"within\"]);\nconst G_NEG = new Set([\"avoid\", \"except\", \"exclude\", \"excluding\", \"neither\", \"never\", \"no\", \"nobody\", \"none\", \"nor\", \"not\", \"nothing\", \"without\", \"zero\"]);\nconst G_ACAO = new Set([\"attached\", \"biting\", \"blowing\", \"carried\", \"carries\", \"carrying\", \"connected\", \"covered\", \"covering\", \"crawling\", \"displaying\", \"draped\", \"drinking\", \"dripping\", \"drips\", \"eating\", \"falling\", \"fixed\", \"floating\", \"flowing\", \"flying\", \"growing\", \"hanging\", \"hangs\", \"held\", \"holding\", \"holds\", \"hung\", \"inserted\", \"installed\", \"mounted\", \"perched\", \"placed\", \"plugged\", \"pointing\", \"prowling\", \"resting\", \"running\", \"scavenging\", \"showcasing\", \"sits\", \"sitting\", \"sleeping\", \"soaring\", \"spanning\", \"spraying\", \"sprays\", \"stuck\", \"sucking\", \"swimming\", \"used\", \"using\", \"walking\", \"waving\", \"wear\", \"wearing\", \"wears\", \"worn\", \"wrapped\"]);\nconst G_SECUNDARIO = new Set([\"belongings\", \"contents\", \"food\", \"foods\", \"goods\", \"items\", \"objects\", \"stuff\", \"things\"]);\nconst G_CONTEUDO = new Set([\"containing\", \"contains\", \"filled\", \"full\", \"loaded\", \"overflowing\", \"packed\", \"served\", \"stuffed\", \"topped\"]);\nconst G_CONTEUDO_OK = new Set([\"Alimento\", \"Material/Substância\"]);\nconst G_TEXTO_PROPENSO = new Set([\"banknote\", \"banknotes\", \"battery\", \"bottle\", \"calculator\", \"calendar\", \"camera\", \"can\", \"clock\", \"coin\", \"coins\", \"compass\", \"dial\", \"envelope\", \"extinguisher\", \"keyboard\", \"keycap\", \"label\", \"magnet\", \"monitor\", \"newspaper\", \"notebook\", \"phone\", \"radio\", \"router\", \"ruler\", \"safe\", \"screen\", \"sign\", \"smartphone\", \"taxi\", \"telephone\", \"television\", \"thermometer\", \"tin\"]);\nconst G_TEXTO_OK = new Set([\"blank\", \"plain\", \"unlabeled\", \"unmarked\"]);\nconst G_FILTRO_TEXTO = new Set([\"font\", \"glyph\", \"squared\", \"superscript\", \"typographic\", \"typographical\", \"typography\"]);\nconst G_PORTUGUES = new Set([\"ao\", \"aos\", \"com\", \"da\", \"das\", \"de\", \"do\", \"dos\", \"em\", \"entre\", \"na\", \"nas\", \"nos\", \"ou\", \"para\", \"pela\", \"pelo\", \"por\", \"que\", \"se\", \"sem\", \"sobre\", \"um\", \"uma\", \"umas\", \"uns\"]);\nconst G_ABERTURAS = [\"a single \", \"a bunch of \", \"a small pile of \", \"a small stack of \", \"a pair of \", \"a stack of \", \"a small cluster of \", \"a cluster of \"];\nconst G_VISTA_RE = /(front|side|top|bottom|(high )?three-quarter) view$/;\n// exceções documentadas (ID_IMAGEM -> tokens liberados), ver aba Auditoria_317_v2 da planilha\nconst G_EXC_POR_ID = {\"IMG011731\": [\"roof\"], \"IMG012401\": [\"roof\"], \"IMG012408\": [\"roof\"], \"IMG013606\": [\"table\"], \"IMG017839\": [\"filled\", \"water\"], \"IMG012928\": [\"tooth\"], \"IMG012152\": [\"nail\"], \"IMG016726\": [\"tree\", \"branch\"], \"IMG011615\": [\"chest\"], \"IMG014596\": [\"gum\"]};\nfunction g_validarObjeto(objeto, categoria, excecoes) {\n  const s0 = String(objeto ?? '').trim();\n  if (!s0) return ['FORMATO:vazio'];\n  const v = [];\n  const visto = new Set();\n  const add = (c, t) => { const k = c + ':' + t; if (!visto.has(k)) { visto.add(k); v.push(k); } };\n  if (!/^[A-Za-z ,\\-]+$/.test(s0)) v.push('FORMATO:caracteres');\n  if (/\\b[A-Z]{2,}\\b/.test(s0) || /(?<![A-Za-z])[A-Z](?![A-Za-z])/.test(s0)) v.push('FORMATO:sigla_ou_letra_isolada');\n  const n = s0.split(/\\s+/).length;\n  if (n < 6 || n > 32) v.push('FORMATO:palavras=' + n);\n  if ((s0.match(/,/g) || []).length > 4) v.push('FORMATO:virgulas');\n  const low = s0.toLowerCase();\n  if (!G_ABERTURAS.some((a) => low.startsWith(a))) v.push('FORMATO:abertura');\n  if (!G_VISTA_RE.test(low)) v.push('FORMATO:sem_vista');\n  const libera = new Set(excecoes || []);\n  if (categoria === 'Animal') G_ANIMAL_LIBERA.forEach((x) => libera.add(x));\n  if (categoria === 'Vegetal') G_VEGETAL_LIBERA.forEach((x) => libera.add(x));\n  const toks = low.match(/[a-z]+/g) || [];\n  for (const t of toks) {\n    if (libera.has(t)) continue;\n    if (G_CORPO.has(t)) add('CORPO', t);\n    if (G_PESSOA.has(t)) add('PESSOA', t);\n    if (G_CENA.has(t)) add('CENA', t);\n    if (G_PREP.has(t)) add('RELACAO', t);\n    if (G_NEG.has(t)) add('NEGACAO', t);\n    if (G_ACAO.has(t)) add('ACAO', t);\n    if (G_SECUNDARIO.has(t)) add('SECUNDARIO', t);\n    if (G_CONTEUDO.has(t) && !G_CONTEUDO_OK.has(categoria)) add('CONTEUDO', t);\n  }\n  for (const t of toks) { if (G_PORTUGUES.has(t) && !libera.has(t)) add('IDIOMA', t); if (G_FILTRO_TEXTO.has(t) && !libera.has(t)) add('TEXTO', 'filtro:' + t); }\n  const prop = toks.filter((t) => G_TEXTO_PROPENSO.has(t));\n  if (prop.length && !toks.some((t) => G_TEXTO_OK.has(t))) add('TEXTO', 'sem_blank_ou_plain:' + prop[0]);\n  return v;\n}\n\n// devolve null se o prompt está liberado; senão o motivo (vai para _motivo e BLOQUEIA a linha antes de gastar crédito)\nfunction motivoContaminacao(prompt, categoria, idImagem) {\n  if (!EXIGIR_TEMPLATE_V2) return null;\n  const p = String(prompt ?? '').trim();\n  if (!(p.startsWith(G_PREFIXO) && p.endsWith(G_SUFIXO))) return 'prompt_fora_do_template_v2';\n  const objeto = p.slice(G_PREFIXO.length, p.length - G_SUFIXO.length);\n  const v = g_validarObjeto(objeto, categoria, G_EXC_POR_ID[idImagem] || []);\n  return v.length ? 'prompt_contaminado:' + v.slice(0, 4).join(',') : null;\n}\n// ---------- fim da guarda anti-contaminação -----------------------------------------------------------------------\n\n// Converte a resposta da DeepSeek em PROMPT_FINAL (template v2) e VALIDA com a mesma regra do Workflow B.\n// Estados gravados: PRONTO_PARA_GERAR | NAO_APLICAVEL (a DeepSeek disse explicitamente null) | REVISAR_PROMPT (resposta inválida/contaminada).\nconst row = $('Loop Over Items').item.json;\nconst base = (extra) => [{ json: { ...row, row_number: row.row_number, ...extra } }];\n\nlet objeto = null;\nlet falhaLeitura = false;\ntry {\n  const raw = $json.choices?.[0]?.message?.content ?? '';\n  const resposta = JSON.parse(String(raw).replace(/```json|```/gi, '').trim());\n  if (!('objeto' in resposta)) throw new Error('sem campo objeto');\n  objeto = resposta.objeto === null ? null : String(resposta.objeto).trim();\n} catch (e) {\n  falhaLeitura = true;\n}\n\n// resposta ilegível NÃO pode virar NAO_APLICAVEL (descartaria a palavra por um soluço da API)\nif (falhaLeitura) return base({ STATUS: 'REVISAR_PROMPT', PROMPT_FINAL: 'REVISAR: resposta da DeepSeek ilegível' });\n// só um null EXPLÍCITO significa \"não dá para ilustrar de forma concreta\"\nif (objeto === null || objeto.toLowerCase() === 'null' || objeto.toLowerCase() === 'n/a') return base({ STATUS: 'NAO_APLICAVEL', PROMPT_FINAL: '' });\n\nobjeto = objeto.replace(/\\s+/g, ' ').replace(/[.;,]+$/, '').trim();\nobjeto = objeto.charAt(0).toLowerCase() + objeto.slice(1);\n\nconst categoria = String(row.CATEGORIA_ONTOLOGICA ?? '').trim();\nconst problemas = g_validarObjeto(objeto, categoria, G_EXC_POR_ID[String(row.ID_IMAGEM ?? '').trim().toUpperCase()] || []);\nif (problemas.length) {\n  return base({ STATUS: 'REVISAR_PROMPT', PROMPT_FINAL: 'REVISAR: ' + objeto + ' | ' + problemas.slice(0, 6).join(', ') });\n}\nreturn base({ STATUS: 'PRONTO_PARA_GERAR', PROMPT_FINAL: G_PREFIXO + objeto + G_SUFIXO });\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        -176
+      ],
+      "id": "66de6b50-05ae-4815-9ffe-7cef12595f60",
+      "name": "Code in JavaScript",
+      "notes": "Gera PROMPT_FINAL no template v2 e valida com a MESMA regra do Workflow B. Reprovado => STATUS REVISAR_PROMPT (com o motivo no PROMPT_FINAL). Resposta ilegível da API deixou de virar NAO_APLICAVEL."
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_PROMPTS_POR_EXECUCAO = 400; // processa todas as ~317 palavras de uma vez\nconst mapaLemas = $('Montar Mapa de Lemas').first().json.mapa || {};\nconst saida = [];\n\nfor (const item of $input.all()) {\n  const s = String(item.json.STATUS || '').trim().toUpperCase();\n  const rn = Number(item.json.row_number);\n  if (!Number.isInteger(rn) || rn < 2) continue;\n\n  if (s === 'AGUARDANDO_PROMPT' || s === 'PENDENTE') {\n    saida.push(item);\n  } else if (s === 'AGUARDANDO_LEMA') {\n    const fc = String(item.json.FORMA_CANÔNICA || '').trim();\n    if (fc && Boolean(mapaLemas[fc])) {\n      saida.push(item);\n    }\n  }\n  if (saida.length >= MAX_PROMPTS_POR_EXECUCAO) break;\n}\nreturn saida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -448
+      ],
+      "id": "281ffb21-b2d1-474e-9f9e-f20f2bfb45e7",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Buscar Lemas Já Gerados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Lemas Já Gerados": {
+      "main": [
+        [
+          {
+            "node": "Montar Mapa de Lemas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Mapa de Lemas": {
+      "main": [
+        [
+          {
+            "node": "Buscar Fila Pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Fila Pendente": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API DeepSeek": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Payload DeepSeek": {
+      "main": [
+        [
+          {
+            "node": "API DeepSeek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Prompt Pronto": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Guilhotina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guilhotina": {
+      "main": [
+        [
+          {
+            "node": "Copiar do Lema",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar Payload DeepSeek",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Descartar Lixo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descartar Lixo": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copiar do Lema": {
+      "main": [
+        [
+          {
+            "node": "Salvar Cópia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Cópia": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Salvar Prompt Pronto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "00000000-0000-0000-0000-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "INSTANCE_ID_PLACEHOLDER"
+  },
+  "nodeGroups": [],
+  "id": "WORKFLOW_ID_PLACEHOLDER",
+  "tags": []
+}
