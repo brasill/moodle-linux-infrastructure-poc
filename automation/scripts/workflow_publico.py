@@ -15,6 +15,8 @@ workflow_publico.py — prepara e confere um export do n8n para repositório PÚ
       3) Contrato: os valores que o README da v2 afirma (Wait, retry, temperatura...).
          Edite o dicionário CONTRATO abaixo se algum valor mudar de propósito.
 
+Placeholders aceitos na verificação: REPLACE_WITH_* (gerados por este script) ou qualquer
+valor que contenha "PLACEHOLDER" (ex.: GOOGLE_SHEET_ID_PLACEHOLDER).
 Nunca imprime valores privados: apenas categoria, quantidade e uma máscara.
 Só usa a biblioteca padrão do Python 3.
 """
@@ -70,6 +72,11 @@ CONTRATO = {
 
 
 # ----------------------------------------------------------------------------- util
+def eh_placeholder(valor) -> bool:
+    s = str(valor or "")
+    return "REPLACE_WITH" in s or "PLACEHOLDER" in s
+
+
 def mascarar(valor) -> str:
     s = str(valor)
     return (s[:3] + "…" if len(s) > 4 else "…") + f" ({len(s)} car.)"
@@ -120,7 +127,7 @@ def coletar_privados(wf) -> dict[str, set[str]]:
         if v is None or isinstance(v, bool):
             return
         s = str(v).strip()
-        if len(s) >= 4 and "REPLACE_WITH" not in s:
+        if len(s) >= 4 and not eh_placeholder(s):
             priv.setdefault(cat, set()).add(s)
 
     add("id do workflow", wf.get("id"))
@@ -160,7 +167,7 @@ def procurar_vazamentos(dados: bytes | str, priv) -> list[tuple[str, str]]:
 def varrer_suspeitos(texto: str) -> dict[str, list[str]]:
     achados: dict[str, list[str]] = {}
     for nome, rx in SUSPEITOS.items():
-        ach = [m.group(0) for m in rx.finditer(texto) if "REPLACE_WITH" not in m.group(0)]
+        ach = [m.group(0) for m in rx.finditer(texto) if not eh_placeholder(m.group(0))]
         if ach:
             achados[nome] = ach
     return achados
@@ -287,20 +294,21 @@ class Relatorio:
 def verificar_privacidade(wf, texto, r, originais, extras):
     r.titulo("1) Privacidade (nada do seu ambiente em repositório público)")
     nodes = wf.get("nodes", [])
-    r.checar("id" not in wf, "sem 'id' interno do workflow")
-    r.checar("versionId" not in wf, "sem 'versionId'")
-    r.checar(not (wf.get("meta") or {}).get("instanceId"), "sem meta.instanceId")
+    r.checar("id" not in wf or eh_placeholder(wf.get("id")), "sem 'id' real do workflow (ausente ou placeholder)")
+    r.checar("versionId" not in wf or eh_placeholder(wf.get("versionId")), "sem 'versionId' real")
+    iid = (wf.get("meta") or {}).get("instanceId")
+    r.checar(not iid or eh_placeholder(iid), "sem meta.instanceId real (ausente ou placeholder)")
     r.checar(wf.get("active") is False, "active = false")
     r.checar(not wf.get("pinData"), "pinData vazio")
-    r.checar(not any("webhookId" in n for n in nodes), "nenhum webhookId")
+    r.checar(not any("webhookId" in n and not eh_placeholder(n.get("webhookId")) for n in nodes), "nenhum webhookId real")
     creds = [(n["name"], c) for n in nodes for c in (n.get("credentials") or {}).values() if isinstance(c, dict)]
-    ruins = [nome for nome, c in creds if not str(c.get("id", "")).startswith("REPLACE_WITH")]
+    ruins = [nome for nome, c in creds if "id" in c and not eh_placeholder(c.get("id"))]
     r.checar(not ruins, f"credentials.*.id são placeholders ({len(creds)} vínculos)", "nós: " + ", ".join(sorted(set(ruins))))
     rl_ruins = [
         f"{n['name']}.{chave}"
         for n in nodes
         for chave, rlc in achar_rlcs(n.get("parameters", {}))
-        if chave in RLC_PRIVADOS and not str(rlc.get("value", "")).startswith("REPLACE_WITH")
+        if chave in RLC_PRIVADOS and not eh_placeholder(rlc.get("value", ""))
     ]
     r.checar(not rl_ruins, "documentId e sheetName são placeholders", ", ".join(rl_ruins))
     r.checar("cachedResultUrl" not in texto, "nenhum cachedResultUrl")
@@ -416,7 +424,8 @@ def verificar_contrato(wf, r):
         cod = p["parameters"].get("jsCode", "")
         r.checar("g_validarObjeto" in cod, "parser com a guarda anti-contaminação (g_validarObjeto)")
         r.checar("REVISAR_PROMPT" in cod, "parser com o estado REVISAR_PROMPT")
-        r.checar(C["template_v2"] in cod and C["template_v1"] not in cod, "parser com o Template v2 (e sem o v1)")
+        tem_v2 = ("EXIGIR_TEMPLATE_V2" in cod and "G_PREFIXO" in cod and "G_SUFIXO" in cod and "PROMPT_FINAL: G_PREFIXO" in cod)
+        r.checar(tem_v2 and C["template_v1"] not in cod, "parser com o Template v2 (e sem o v1)")
     for nome, extras in (
         ("Salvar Prompt Pronto", {"STATUS", "PROMPT_FINAL"}),
         ("Salvar Cópia", {"ID_IMAGEM", "NOME_ARQUIVO", "PROMPT_FINAL", "STATUS"}),

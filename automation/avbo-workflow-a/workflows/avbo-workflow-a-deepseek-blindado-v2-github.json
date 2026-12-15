@@ -28,16 +28,12 @@
         "documentId": {
           "__rl": true,
           "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
-          "mode": "list",
-          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+          "mode": "list"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+          "value": "SHEET_NAME_PLACEHOLDER",
+          "mode": "list"
         },
         "options": {}
       },
@@ -74,16 +70,12 @@
         "documentId": {
           "__rl": true,
           "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
-          "mode": "list",
-          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+          "mode": "list"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+          "value": "SHEET_NAME_PLACEHOLDER",
+          "mode": "list"
         },
         "options": {}
       },
@@ -164,16 +156,12 @@
         "documentId": {
           "__rl": true,
           "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
-          "mode": "list",
-          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+          "mode": "list"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+          "value": "SHEET_NAME_PLACEHOLDER",
+          "mode": "list"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -749,16 +737,12 @@
         "documentId": {
           "__rl": true,
           "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
-          "mode": "list",
-          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+          "mode": "list"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+          "value": "SHEET_NAME_PLACEHOLDER",
+          "mode": "list"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1219,16 +1203,12 @@
         "documentId": {
           "__rl": true,
           "value": "GOOGLE_SHEET_ID_PLACEHOLDER",
-          "mode": "list",
-          "cachedResultName": "AVBO_Matriz_Pronta_N8N",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit"
+          "mode": "list"
         },
         "sheetName": {
           "__rl": true,
-          "value": "Sheet1",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/GOOGLE_SHEET_ID_PLACEHOLDER/edit#gid=0"
+          "value": "SHEET_NAME_PLACEHOLDER",
+          "mode": "list"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1675,7 +1655,8 @@
     },
     {
       "parameters": {
-        "amount": 2
+        "amount": 2,
+        "unit": "seconds"
       },
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -1685,7 +1666,7 @@
       ],
       "id": "799dc3d8-5674-4dd3-a055-d24d8f007cfd",
       "name": "Wait",
-      "webhookId": "00000000-0000-0000-0000-000000000000"
+      "webhookId": "WEBHOOK_ID_PLACEHOLDER"
     },
     {
       "parameters": {
@@ -1904,7 +1885,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "00000000-0000-0000-0000-000000000000",
+  "versionId": "VERSION_ID_PLACEHOLDER",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "INSTANCE_ID_PLACEHOLDER"
